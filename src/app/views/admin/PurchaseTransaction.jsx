@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react';
+import { Box, FormControl, InputLabel, MenuItem, Select, styled } from '@mui/material';
+import { Breadcrumb, SimpleCard } from 'app/components';
+import { GetLastMonthTransactions, GetMonthlyTransactions, GetSumBalances, GetThisMonthTransactions } from 'app/common/api';
+
+const Container = styled('div')(({ theme }) => ({
+  margin: '30px',
+  [theme.breakpoints.down('sm')]: { margin: '16px' },
+  '& .breadcrumb': {
+    marginBottom: '30px',
+    [theme.breakpoints.down('sm')]: { marginBottom: '16px' },
+  },
+}));
+
+const selectStyle = {
+  minWidth: '120px',
+  position: 'absolute',
+  top: 12,
+  right: 16,
+};
+
+const Categories = ['This Month', 'Last Month', 'Monthly'];
+
+const PurchaseTransaction = () => {
+
+  const [sumBalance, setSumBalance] = useState(0);
+  const [transactions, setTransactions] = useState([]);
+  const [category, setCategory] = useState(Categories[0]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      const response = await GetSumBalances();
+      response && setSumBalance(response);
+    }
+
+    loadData().then();
+  }, [])
+
+  useEffect(() => {
+    const loadTransactions = async () => {
+      if (category === Categories[0]) {
+        const response = await GetThisMonthTransactions({ type: 'purchase' });
+        response && setTransactions(response);
+      }
+      if (category === Categories[1]) {
+        const response = await GetLastMonthTransactions({ type: 'purchase' });
+        response && setTransactions(response);
+      }
+      if (category === Categories[2]) {
+        const response = await GetMonthlyTransactions({ type: 'purchase' });
+        response && setTransactions(response);
+      }
+    }
+
+    loadTransactions().then();
+  }, [category])
+
+  const handleCategory = (event) => {
+    setCategory(event.target.value);
+  };
+
+  console.log(transactions[0])
+
+  return (
+    <Container>
+      <Box className='breadcrumb'>
+        <Breadcrumb routeSegments={[{ name: 'Admin', path: '/admin/admins' }, { name: 'Purchase' }]} />
+      </Box>
+
+      <SimpleCard title={`Total Balance ${sumBalance} (MST)`}>
+        <Box sx={selectStyle}>
+          <FormControl fullWidth>
+            <InputLabel id='demo-simple-select-label'>Category</InputLabel>
+            <Select label='Category' value={category} onChange={handleCategory}>
+              {Categories.map((item, index) => (
+                <MenuItem key={index} value={item}>{item}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Box>
+        {/* <Bar options={options} data={data} /> */}
+      </SimpleCard>
+    </Container>
+  )
+}
+
+export default PurchaseTransaction;
